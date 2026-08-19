@@ -1,0 +1,31 @@
+{
+  "generated_utc": "2026-08-19T23:15:31+00:00",
+  "machine": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "chip": "arm64"
+  },
+  "runs": 1000,
+  "warmup": 100,
+  "latency": {
+    "PulseNet.mlpackage": {
+      "CPU_ONLY": {
+        "median_ms": 0.0407,
+        "p99_ms": 0.0638
+      },
+      "ALL": {
+        "median_ms": 0.0409,
+        "p99_ms": 0.0622
+      }
+    },
+    "PulseNetPalettized.mlpackage": {
+      "CPU_ONLY": {
+        "median_ms": 0.0403,
+        "p99_ms": 0.0754
+      },
+      "ALL": {
+        "median_ms": 0.0401,
+        "p99_ms": 0.1032
+      }
+    }
+  }
+}

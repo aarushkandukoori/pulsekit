@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  swift:
+    name: Swift build and test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: swift
+        run: swift build
+      - name: Test
+        working-directory: swift
+        run: swift test
+
+  python:
+    name: Python syntax check
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile training and conversion sources
+        run: python3 -m compileall training conversion

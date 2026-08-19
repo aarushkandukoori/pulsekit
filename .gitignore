@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+training/data_cache/
+training/artifacts/weights.npz
+training/artifacts/checkpoint*
+training/artifacts/sweep/*/
+swift/.build/
+.DS_Store
+*.xcuserdata
+conversion/_smoke_out/

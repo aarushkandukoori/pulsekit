@@ -1,0 +1,96 @@
+{
+  "winner": "inv50",
+  "results": {
+    "inv50": {
+      "score_nsv_f1": 0.6465,
+      "holdout_macro_f1": 0.3879,
+      "holdout_accuracy": 0.928,
+      "per_class_f1": {
+        "N": 0.9673,
+        "S": 0.1154,
+        "V": 0.8568,
+        "F": 0.0,
+        "Q": 0.0
+      },
+      "best_epoch": 2
+    },
+    "inv10-aug": {
+      "score_nsv_f1": 0.5814,
+      "holdout_macro_f1": 0.3488,
+      "holdout_accuracy": 0.8859,
+      "per_class_f1": {
+        "N": 0.9428,
+        "S": 0.0054,
+        "V": 0.7959,
+        "F": 0.0,
+        "Q": 0.0
+      },
+      "best_epoch": 4
+    },
+    "sqrt": {
+      "score_nsv_f1": 0.5923,
+      "holdout_macro_f1": 0.3554,
+      "holdout_accuracy": 0.9124,
+      "per_class_f1": {
+        "N": 0.9583,
+        "S": 0.0177,
+        "V": 0.801,
+        "F": 0.0,
+        "Q": 0.0
+      },
+      "best_epoch": 1
+    },
+    "sqrt-aug": {
+      "score_nsv_f1": 0.5895,
+      "holdout_macro_f1": 0.3537,
+      "holdout_accuracy": 0.9159,
+      "per_class_f1": {
+        "N": 0.9592,
+        "S": 0.0,
+        "V": 0.8093,
+        "F": 0.0,
+        "Q": 0.0
+      },
+      "best_epoch": 1
+    },
+    "none-aug": {
+      "score_nsv_f1": 0.5929,
+      "holdout_macro_f1": 0.3558,
+      "holdout_accuracy": 0.9156,
+      "per_class_f1": {
+        "N": 0.9632,
+        "S": 0.0,
+        "V": 0.8156,
+        "F": 0.0,
+        "Q": 0.0
+      },
+      "best_epoch": 4
+    },
+    "focal2-aug": {
+      "score_nsv_f1": 0.6044,
+      "holdout_macro_f1": 0.3626,
+      "holdout_accuracy": 0.918,
+      "per_class_f1": {
+        "N": 0.9611,
+        "S": 0.0163,
+        "V": 0.8359,
+        "F": 0.0,
+        "Q": 0.0
+      },
+      "best_epoch": 7
+    },
+    "sqrt-focal2-aug": {
+      "score_nsv_f1": 0.6051,
+      "holdout_macro_f1": 0.363,
+      "holdout_accuracy": 0.9068,
+      "per_class_f1": {
+        "N": 0.955,
+        "S": 0.0069,
+        "V": 0.8533,
+        "F": 0.0,
+        "Q": 0.0
+      },
+      "best_epoch": 4
+    }
+  }
+}
