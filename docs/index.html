@@ -199,6 +199,7 @@
     .f1row .fill{transition:none;transform:scaleX(1)}
   }
 </style>
+<noscript><style>.reveal{opacity:1;transform:none}.f1row .fill{transform:scaleX(1)}</style></noscript>
 </head>
 <body>
 
@@ -305,9 +306,9 @@
     <h2 class="reveal" style="--d:.05s">Measured the hard way.</h2>
     <p class="lede reveal" style="--d:.1s">Everything below comes from the inter-patient de&nbsp;Chazal protocol: the model is tested only on patients it has never seen. That's materially harder than the splits behind most 99%-accuracy blog posts — and it's the number that predicts real-world behavior.</p>
     <div class="stats">
-      <div class="stat reveal"><div class="big"><span data-count="91.6" data-decimals="1">0</span><em>%</em></div><div class="lbl">accuracy on 49,712 unseen-patient beats</div></div>
-      <div class="stat reveal" style="--d:.08s"><div class="big"><span data-count="0.73" data-decimals="2">0</span></div><div class="lbl">ventricular-beat F1</div></div>
-      <div class="stat reveal" style="--d:.16s"><div class="big"><span data-count="22" data-decimals="0">0</span></div><div class="lbl">test-set patients, fully held out</div></div>
+      <div class="stat reveal"><div class="big"><span data-count="91.6" data-decimals="1">91.6</span><em>%</em></div><div class="lbl">accuracy on 49,712 unseen-patient beats</div></div>
+      <div class="stat reveal" style="--d:.08s"><div class="big"><span data-count="0.73" data-decimals="2">0.73</span></div><div class="lbl">ventricular-beat F1</div></div>
+      <div class="stat reveal" style="--d:.16s"><div class="big"><span data-count="22" data-decimals="0">22</span></div><div class="lbl">test-set patients, fully held out</div></div>
       <div class="stat reveal" style="--d:.24s"><div class="big"><span data-count="1" data-decimals="0">1</span><em>×</em></div><div class="lbl">DS2 metric evaluation — model selection never saw the test set</div></div>
     </div>
 
@@ -336,10 +337,10 @@
     <div class="kicker reveal">Performance</div>
     <h2 class="reveal" style="--d:.05s">0.04 ms per beat.<br>Your heart runs at 1 per second.</h2>
     <div class="perf-grid">
-      <div class="stat reveal"><div class="big"><span data-count="0.04" data-decimals="2">0</span><em>ms</em></div><div class="lbl">median Core ML inference, per beat</div></div>
-      <div class="stat reveal" style="--d:.08s"><div class="big">~<span data-count="25" data-decimals="0">0</span><em>k</em></div><div class="lbl">beats per second of headroom</div></div>
-      <div class="stat reveal" style="--d:.16s"><div class="big"><span data-count="22" data-decimals="0">0</span><em>KiB</em></div><div class="lbl">6-bit palettized model on disk</div></div>
-      <div class="stat reveal" style="--d:.24s"><div class="big"><span data-count="100" data-decimals="0">0</span><em>%</em></div><div class="lbl">argmax agreement, PyTorch ↔ Core ML</div></div>
+      <div class="stat reveal"><div class="big"><span data-count="0.04" data-decimals="2">0.04</span><em>ms</em></div><div class="lbl">median Core ML inference, per beat</div></div>
+      <div class="stat reveal" style="--d:.08s"><div class="big">~<span data-count="25" data-decimals="0">25</span><em>k</em></div><div class="lbl">beats per second of headroom</div></div>
+      <div class="stat reveal" style="--d:.16s"><div class="big"><span data-count="22" data-decimals="0">22</span><em>KiB</em></div><div class="lbl">6-bit palettized model on disk</div></div>
+      <div class="stat reveal" style="--d:.24s"><div class="big"><span data-count="100" data-decimals="0">100</span><em>%</em></div><div class="lbl">argmax agreement, PyTorch ↔ Core ML</div></div>
     </div>
     <p class="perf-note reveal">One honest footnote: CPU-only and all-compute-units benchmarks are indistinguishable. At ~14k parameters the model is <strong>dispatch-bound</strong> — there is nothing for the Neural Engine to win. For a wearable, that's the right problem to have.</p>
   </div>
@@ -436,6 +437,7 @@
     var target = parseFloat(el.dataset.count);
     var decimals = parseInt(el.dataset.decimals || '0', 10);
     if (reduced) { el.textContent = target.toFixed(decimals); return; }
+    el.textContent = (0).toFixed(decimals);
     var t0 = null;
     function frame(ts){
       if (t0 === null) t0 = ts;
