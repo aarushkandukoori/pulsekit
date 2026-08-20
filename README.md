@@ -3,6 +3,8 @@
 Real-time, on-device ECG beat classification for Apple platforms — trained in MLX,
 deployed with Core ML, integrated as a Swift package with a SwiftUI demo.
 
+**Project site:** [aarushkandukoori.github.io/pulsekit](https://aarushkandukoori.github.io/pulsekit/)
+
 ## Why
 
 I co-founded BUMP, a closed-loop wearable for bradycardia

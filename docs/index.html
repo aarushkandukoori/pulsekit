@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<title>PulseKit — On-device ECG beat classification</title>
+<meta name="description" content="An ECG beat classifier trained in MLX, converted to Core ML, and shipped in Swift — built end-to-end on Apple's ML stack, measured honestly.">
+<meta property="og:title" content="PulseKit — On-device ECG beat classification">
+<meta property="og:description" content="Trained in MLX. Deployed with Core ML. Running in Swift. 0.04 ms per beat, measured the hard way.">
+<meta property="og:image" content="https://aarushkandukoori.github.io/pulsekit/assets/strip_ventricular.png">
+<meta property="og:url" content="https://aarushkandukoori.github.io/pulsekit/">
+<style>
+  :root{
+    --ink:#1d1d1f; --ink-2:#6e6e73; --ink-3:#86868b;
+    --surface:#ffffff; --surface-alt:#f5f5f7; --hairline:#d2d2d7;
+    --red:#e8264a; --red-dark:#ff375f; --blue:#0066cc; --btn:#0071e3;
+    --radius:20px;
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--font);color:var(--ink);background:var(--surface);
+       font-size:17px;line-height:1.47;-webkit-font-smoothing:antialiased;
+       text-rendering:optimizeLegibility}
+  section{scroll-margin-top:64px}
+  img{max-width:100%;display:block}
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---------- nav ---------- */
+  nav{position:fixed;top:0;left:0;right:0;z-index:50;height:48px;
+      background:rgba(22,22,23,.8);backdrop-filter:saturate(180%) blur(20px);
+      -webkit-backdrop-filter:saturate(180%) blur(20px)}
+  .nav-inner{max-width:1024px;margin:0 auto;height:100%;padding:0 22px;
+      display:flex;align-items:center;justify-content:space-between}
+  .nav-brand{font-size:17px;font-weight:600;color:#f5f5f7;letter-spacing:-.01em}
+  .nav-brand:hover{text-decoration:none}
+  .nav-links{display:flex;gap:26px;align-items:center;list-style:none}
+  .nav-links a{font-size:12px;color:rgba(255,255,255,.8)}
+  .nav-links a:hover{color:#fff;text-decoration:none}
+  .nav-cta{font-size:12px;background:var(--btn);color:#fff !important;
+      padding:5px 13px;border-radius:980px}
+  .nav-cta:hover{background:#0077ed;text-decoration:none !important}
+  @media(max-width:734px){.nav-links a:not(.nav-cta){display:none}}
+
+  /* ---------- hero ---------- */
+  .hero{background:#000;color:#f5f5f7;padding:130px 22px 0;overflow:hidden}
+  .hero-inner{max-width:980px;margin:0 auto;text-align:center}
+  .eyebrow{font-size:19px;font-weight:600;color:var(--red-dark);letter-spacing:.01em}
+  .hero h1{font-size:clamp(44px,7.5vw,92px);font-weight:700;letter-spacing:-.02em;
+      line-height:1.05;margin:10px 0 18px}
+  .hero h1 .grad{background:linear-gradient(90deg,#ff375f,#ff9f0a);
+      -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.sub{font-size:clamp(19px,2.4vw,26px);color:#a1a1a6;font-weight:400;
+      max-width:720px;margin:0 auto 26px}
+  .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+  .chip{font-size:14px;color:#f5f5f7;border:1px solid rgba(255,255,255,.28);
+      padding:6px 14px;border-radius:980px}
+  .hero-links{margin:22px 0 8px;display:flex;gap:28px;justify-content:center;flex-wrap:wrap}
+  .hero-links a{font-size:19px;color:#2997ff}
+  .ecg-wrap{position:relative;max-width:1100px;margin:26px auto 0;padding-bottom:56px}
+  .ecg-wrap svg{width:100%;height:auto;display:block}
+  .ecg-trace{fill:none;stroke:var(--red-dark);stroke-width:2.5;stroke-linejoin:round;
+      stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(255,55,95,.55))}
+  .ecg-caption{font-size:12px;color:#6e6e73;text-align:center;margin-top:10px}
+  @keyframes ecgdraw{
+    0%{stroke-dashoffset:1;opacity:1}
+    72%{stroke-dashoffset:0;opacity:1}
+    92%{opacity:1}
+    100%{stroke-dashoffset:0;opacity:0}
+  }
+  .ecg-trace{stroke-dasharray:1;stroke-dashoffset:1;animation:ecgdraw 9s linear infinite}
+
+  /* ---------- shared section chrome ---------- */
+  .section{padding:110px 22px}
+  .section.alt{background:var(--surface-alt)}
+  .section.dark{background:#000;color:#f5f5f7}
+  .wrap{max-width:1024px;margin:0 auto}
+  .kicker{font-size:15px;font-weight:600;color:var(--red);text-transform:none;
+      margin-bottom:10px}
+  .dark .kicker{color:var(--red-dark)}
+  h2{font-size:clamp(32px,5vw,56px);font-weight:700;letter-spacing:-.015em;line-height:1.08}
+  .lede{font-size:clamp(19px,2.2vw,24px);color:var(--ink-2);max-width:760px;margin-top:16px}
+  .dark .lede{color:#a1a1a6}
+
+  /* ---------- why: comparison ---------- */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:48px}
+  @media(max-width:734px){.compare{grid-template-columns:1fr}}
+  .card{background:var(--surface);border-radius:var(--radius);padding:36px;
+      box-shadow:0 2px 14px rgba(0,0,0,.06)}
+  .card h3{font-size:24px;font-weight:600;letter-spacing:-.01em;margin-bottom:6px}
+  .card .tag{font-size:13px;font-weight:600;color:var(--ink-3);margin-bottom:14px}
+  .card ul{list-style:none;margin-top:14px}
+  .card li{padding:9px 0;border-top:1px solid #e8e8ed;font-size:15px;color:var(--ink-2)}
+  .card li strong{color:var(--ink);font-weight:600}
+  .card.night{background:#1d1d1f;color:#f5f5f7}
+  .card.night .tag{color:#86868b}
+  .card.night li{border-top-color:rgba(255,255,255,.14);color:#a1a1a6}
+  .card.night li strong{color:#f5f5f7}
+
+  /* ---------- pipeline ---------- */
+  .pipeline{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:52px}
+  @media(max-width:900px){.pipeline{grid-template-columns:1fr 1fr}}
+  @media(max-width:520px){.pipeline{grid-template-columns:1fr}}
+  .step{background:var(--surface);border-radius:var(--radius);padding:26px 22px;
+      box-shadow:0 2px 14px rgba(0,0,0,.06)}
+  .step .num{font-size:13px;font-weight:600;color:var(--red)}
+  .step h3{font-size:19px;font-weight:600;margin:8px 0 8px;letter-spacing:-.01em}
+  .step p{font-size:14px;color:var(--ink-2)}
+  .step .glyph{width:34px;height:34px;margin-bottom:14px}
+  .step .glyph path,.step .glyph circle,.step .glyph rect,.step .glyph line{
+      stroke:var(--ink);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- results ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:52px}
+  @media(max-width:900px){.stats{grid-template-columns:1fr 1fr}}
+  .stat{background:var(--surface-alt);border-radius:var(--radius);padding:34px 26px;
+      text-align:center}
+  .dark .stat{background:#151516}
+  .stat .big{font-size:clamp(38px,4.6vw,54px);font-weight:700;letter-spacing:-.02em;
+      font-variant-numeric:tabular-nums}
+  .stat .big em{font-style:normal;font-size:.55em;font-weight:600;color:var(--ink-3)}
+  .stat .lbl{font-size:14px;color:var(--ink-2);margin-top:6px}
+  .dark .stat .lbl{color:#a1a1a6}
+  .dark .stat .big em{color:#6e6e73}
+
+  .f1chart{margin-top:56px;background:var(--surface-alt);border-radius:var(--radius);
+      padding:36px}
+  .f1chart h3{font-size:21px;font-weight:600;margin-bottom:4px;letter-spacing:-.01em}
+  .f1chart .sub{font-size:14px;color:var(--ink-2);margin-bottom:26px}
+  .f1row{display:grid;grid-template-columns:220px 1fr 64px;gap:14px;align-items:center;
+      padding:9px 0}
+  @media(max-width:600px){.f1row{grid-template-columns:130px 1fr 56px}}
+  .f1row .cls{font-size:15px;color:var(--ink)}
+  .f1row .track{height:8px;background:#e3e3e8;border-radius:4px;overflow:hidden}
+  .f1row .fill{height:100%;background:var(--red);border-radius:4px;
+      transform:scaleX(0);transform-origin:left;transition:transform 1.1s cubic-bezier(.25,.6,.2,1)}
+  .in .f1row .fill{transform:scaleX(1)}
+  .f1row .val{font-size:15px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+  .f1note{font-size:13px;color:var(--ink-3);margin-top:20px;max-width:720px}
+
+  .honest{margin-top:56px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:734px){.honest{grid-template-columns:1fr}}
+  .honest .card p{font-size:15px;color:var(--ink-2);margin-top:10px}
+  .figure{margin-top:56px}
+  .figure .frame{background:var(--surface);border:1px solid var(--hairline);
+      border-radius:var(--radius);padding:14px;box-shadow:0 2px 14px rgba(0,0,0,.05)}
+  .figure img{border-radius:10px}
+  .figure figcaption{font-size:13px;color:var(--ink-3);margin-top:12px;text-align:center}
+
+  /* ---------- performance (dark) ---------- */
+  .perf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:52px}
+  @media(max-width:900px){.perf-grid{grid-template-columns:1fr 1fr}}
+  .perf-note{font-size:15px;color:#a1a1a6;max-width:760px;margin-top:36px}
+  .perf-note strong{color:#f5f5f7}
+
+  /* ---------- demo ---------- */
+  .demo-cols{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center;
+      margin-top:52px}
+  @media(max-width:900px){.demo-cols{grid-template-columns:1fr}}
+  .demo-feats{list-style:none}
+  .demo-feats li{padding:16px 0;border-top:1px solid #e8e8ed}
+  .demo-feats li:first-child{border-top:none}
+  .demo-feats h3{font-size:19px;font-weight:600;letter-spacing:-.01em}
+  .demo-feats p{font-size:15px;color:var(--ink-2);margin-top:4px}
+
+  /* ---------- verify ---------- */
+  .verify-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:52px}
+  @media(max-width:900px){.verify-grid{grid-template-columns:1fr}}
+  .verify-grid .card p{font-size:15px;color:var(--ink-2);margin-top:8px}
+  .check{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
+      border-radius:50%;background:#e8f7ee;margin-bottom:12px}
+  .check svg{width:13px;height:13px}
+  .check path{stroke:#1d9d50;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- cta + footer ---------- */
+  .cta{text-align:center}
+  .cta .buttons{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+  .btn{font-size:17px;padding:12px 24px;border-radius:980px;display:inline-block}
+  .btn.primary{background:var(--btn);color:#fff}
+  .btn.primary:hover{background:#0077ed;text-decoration:none}
+  .btn.secondary{color:var(--btn);border:1px solid var(--btn)}
+  .btn.secondary:hover{background:var(--btn);color:#fff;text-decoration:none}
+  footer{background:var(--surface-alt);padding:40px 22px 48px;border-top:1px solid var(--hairline)}
+  footer .wrap{max-width:1024px}
+  footer p{font-size:12px;color:var(--ink-3);margin-top:6px;line-height:1.55}
+  footer a{color:#424245;text-decoration:underline}
+
+  /* ---------- reveal animation ---------- */
+  .reveal{opacity:0;transform:translateY(26px);
+      transition:opacity .8s cubic-bezier(.22,.61,.36,1),transform .8s cubic-bezier(.22,.61,.36,1);
+      transition-delay:var(--d,0s)}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    .ecg-trace{animation:none;stroke-dashoffset:0}
+    .f1row .fill{transition:none;transform:scaleX(1)}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="nav-brand" href="#top">PulseKit</a>
+    <ul class="nav-links">
+      <li><a href="#why">Why</a></li>
+      <li><a href="#pipeline">Pipeline</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#performance">Performance</a></li>
+      <li><a href="#demo">Demo</a></li>
+      <li><a class="nav-cta" href="https://github.com/aarushkandukoori/pulsekit">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-inner">
+    <div class="eyebrow reveal">PulseKit</div>
+    <h1 class="reveal" style="--d:.05s">Every heartbeat, classified.<br><span class="grad">On device.</span></h1>
+    <p class="sub reveal" style="--d:.1s">An ECG beat classifier trained in MLX, converted to Core&nbsp;ML, and running in Swift — built end-to-end on Apple's machine-learning stack.</p>
+    <div class="chips reveal" style="--d:.15s">
+      <span class="chip">MLX</span><span class="chip">Core ML</span><span class="chip">coremltools</span><span class="chip">Swift</span><span class="chip">SwiftUI</span>
+    </div>
+    <div class="hero-links reveal" style="--d:.2s">
+      <a href="https://github.com/aarushkandukoori/pulsekit">View the code ›</a>
+      <a href="https://github.com/aarushkandukoori/pulsekit/blob/main/docs/benchmarks.md">Read the benchmarks ›</a>
+    </div>
+  </div>
+  <div class="ecg-wrap">
+    <svg viewBox="0 0 1200 220" role="img" aria-label="Eight seconds of real ECG signal from MIT-BIH record 232">
+      <path class="ecg-trace" pathLength="1" d="M0.0 147.4 L1.3 152.1 L2.5 152.7 L3.8 155.0 L5.0 155.6 L6.3 151.5 L7.5 151.5 L8.8 149.7 L10.0 151.5 L11.3 152.1 L12.5 153.8 L13.8 152.7 L15.0 152.1 L16.3 153.2 L17.5 153.8 L18.8 149.2 L20.0 148.6 L21.3 151.5 L22.5 152.1 L23.8 147.4 L25.0 147.4 L26.3 133.4 L27.5 125.8 L28.8 53.9 L30.0 49.2 L31.3 171.9 L32.5 200.0 L33.8 186.6 L35.0 179.0 L36.3 181.9 L37.5 180.7 L38.8 162.0 L40.0 163.8 L41.3 171.4 L42.5 169.0 L43.8 153.2 L45.0 149.2 L46.3 153.2 L47.5 152.1 L48.8 149.7 L50.1 151.5 L51.3 148.6 L52.6 151.5 L53.8 147.4 L55.1 147.4 L56.3 152.1 L57.6 150.9 L58.8 145.6 L60.1 145.6 L61.3 143.3 L62.6 143.9 L63.8 138.6 L65.1 138.6 L66.3 132.8 L67.6 132.8 L68.8 126.4 L70.1 124.0 L71.3 119.4 L72.6 117.6 L73.8 115.8 L75.1 113.5 L76.3 119.4 L77.6 120.5 L78.8 128.7 L80.1 129.9 L81.3 138.1 L82.6 139.8 L83.8 144.5 L85.1 145.6 L86.3 151.5 L87.6 152.7 L88.8 153.8 L90.1 152.7 L91.3 156.2 L92.6 156.2 L93.8 154.4 L95.1 154.4 L96.4 153.2 L97.6 155.6 L98.9 155.0 L100.1 154.4 L101.4 158.5 L102.6 160.3 L103.9 157.3 L105.1 155.6 L106.4 157.3 L107.6 156.8 L108.9 152.1 L110.1 150.9 L111.4 153.2 L112.6 157.9 L113.9 153.2 L115.1 152.7 L116.4 157.3 L117.6 157.9 L118.9 153.2 L120.1 151.5 L121.4 156.2 L122.6 156.2 L123.9 150.9 L125.1 150.9 L126.4 153.2 L127.6 155.6 L128.9 153.2 L130.1 154.4 L131.4 152.1 L132.6 155.6 L133.9 150.9 L135.1 151.5 L136.4 149.7 L137.6 150.3 L138.9 126.9 L140.1 116.4 L141.4 60.9 L142.6 69.7 L143.9 193.6 L145.2 197.1 L146.4 181.3 L147.7 181.3 L148.9 178.4 L150.2 171.9 L151.4 165.5 L152.7 172.5 L153.9 164.4 L155.2 159.7 L156.4 150.9 L157.7 152.7 L158.9 153.8 L160.2 153.8 L161.4 155.0 L162.7 155.0 L163.9 152.1 L165.2 149.7 L166.4 152.7 L167.7 153.8 L168.9 150.9 L170.2 149.2 L171.4 147.4 L172.7 148.0 L173.9 143.3 L175.2 141.6 L176.4 137.5 L177.7 137.5 L178.9 130.5 L180.2 128.7 L181.4 124.0 L182.7 123.4 L183.9 117.6 L185.2 118.2 L186.4 124.6 L187.7 127.5 L188.9 134.0 L190.2 134.5 L191.4 143.9 L192.7 146.2 L194.0 152.7 L195.2 152.1 L196.5 156.2 L197.7 157.3 L199.0 160.8 L200.2 158.5 L201.5 159.7 L202.7 157.9 L204.0 159.7 L205.2 156.8 L206.5 159.1 L207.7 159.7 L209.0 161.4 L210.2 155.6 L211.5 157.9 L212.7 159.7 L214.0 158.5 L215.2 155.6 L216.5 159.1 L217.7 160.3 L219.0 158.5 L220.2 157.9 L221.5 160.3 L222.7 161.4 L224.0 159.1 L225.2 159.1 L226.5 160.8 L227.7 161.4 L229.0 162.6 L230.2 161.4 L231.5 160.3 L232.7 160.3 L234.0 162.6 L235.2 160.3 L236.5 163.2 L237.7 162.0 L239.0 159.1 L240.3 159.1 L241.5 162.0 L242.8 163.2 L244.0 159.7 L245.3 159.1 L246.5 162.0 L247.8 164.9 L249.0 162.0 L250.3 160.3 L251.5 163.8 L252.8 163.2 L254.0 160.8 L255.3 160.8 L256.5 162.6 L257.8 163.2 L259.0 160.8 L260.3 161.4 L261.5 163.8 L262.8 164.4 L264.0 160.3 L265.3 160.8 L266.5 163.8 L267.8 164.4 L269.0 162.0 L270.3 160.8 L271.5 163.8 L272.8 165.5 L274.0 160.8 L275.3 159.7 L276.5 162.6 L277.8 162.0 L279.0 160.3 L280.3 159.1 L281.5 163.8 L282.8 163.8 L284.0 161.4 L285.3 162.0 L286.5 160.8 L287.8 162.0 L289.1 163.8 L290.3 162.0 L291.6 163.2 L292.8 164.4 L294.1 160.8 L295.3 159.1 L296.6 160.8 L297.8 163.8 L299.1 161.4 L300.3 160.8 L301.6 162.6 L302.8 164.4 L304.1 158.5 L305.3 158.5 L306.6 160.3 L307.8 160.8 L309.1 162.6 L310.3 159.1 L311.6 163.2 L312.8 164.4 L314.1 159.7 L315.3 157.3 L316.6 161.4 L317.8 163.2 L319.1 159.7 L320.3 159.1 L321.6 162.6 L322.8 163.2 L324.1 157.3 L325.3 156.8 L326.6 161.4 L327.8 163.2 L329.1 160.3 L330.3 161.4 L331.6 159.7 L332.8 160.3 L334.1 156.8 L335.3 156.8 L336.6 159.1 L337.9 160.3 L339.1 158.5 L340.4 158.5 L341.6 161.4 L342.9 162.0 L344.1 157.9 L345.4 155.6 L346.6 157.9 L347.9 159.1 L349.1 160.8 L350.4 160.3 L351.6 163.8 L352.9 162.0 L354.1 157.3 L355.4 156.8 L356.6 159.7 L357.9 160.8 L359.1 157.9 L360.4 157.3 L361.6 160.3 L362.9 161.4 L364.1 156.8 L365.4 156.8 L366.6 160.3 L367.9 161.4 L369.1 156.8 L370.4 157.3 L371.6 161.4 L372.9 162.6 L374.1 157.9 L375.4 157.3 L376.6 159.1 L377.9 160.3 L379.1 157.9 L380.4 156.8 L381.6 159.7 L382.9 162.6 L384.2 157.9 L385.4 155.6 L386.7 158.5 L387.9 158.5 L389.2 155.0 L390.4 154.4 L391.7 157.3 L392.9 159.7 L394.2 154.4 L395.4 153.2 L396.7 156.2 L397.9 156.2 L399.2 152.1 L400.4 150.9 L401.7 155.0 L402.9 154.4 L404.2 153.2 L405.4 152.7 L406.7 153.8 L407.9 152.7 L409.2 154.4 L410.4 151.5 L411.7 156.2 L412.9 157.3 L414.2 153.2 L415.4 152.7 L416.7 156.2 L417.9 155.6 L419.2 152.7 L420.4 150.3 L421.7 156.2 L422.9 156.2 L424.2 153.8 L425.4 151.5 L426.7 153.2 L427.9 154.4 L429.2 151.5 L430.4 149.2 L431.7 152.1 L433.0 150.9 L434.2 153.2 L435.5 150.9 L436.7 150.3 L438.0 149.7 L439.2 151.5 L440.5 147.4 L441.7 149.7 L443.0 150.9 L444.2 152.1 L445.5 149.7 L446.7 151.5 L448.0 151.5 L449.2 148.0 L450.5 146.2 L451.7 149.2 L453.0 150.9 L454.2 146.8 L455.5 146.8 L456.7 150.3 L458.0 151.5 L459.2 148.0 L460.5 145.6 L461.7 150.3 L463.0 151.5 L464.2 146.2 L465.5 146.8 L466.7 150.9 L468.0 152.7 L469.2 149.7 L470.5 146.8 L471.7 148.6 L473.0 150.3 L474.2 148.6 L475.5 146.2 L476.7 150.9 L478.0 150.9 L479.2 148.0 L480.5 145.6 L481.8 147.4 L483.0 147.4 L484.3 148.6 L485.5 146.2 L486.8 150.9 L488.0 153.2 L489.3 150.3 L490.5 148.0 L491.8 150.9 L493.0 150.3 L494.3 148.6 L495.5 146.8 L496.8 149.7 L498.0 150.3 L499.3 146.8 L500.5 145.6 L501.8 148.6 L503.0 150.3 L504.3 148.0 L505.5 147.4 L506.8 149.2 L508.0 152.1 L509.3 148.0 L510.5 146.8 L511.8 149.2 L513.0 149.7 L514.3 147.4 L515.5 146.2 L516.8 149.2 L518.0 150.9 L519.3 146.8 L520.5 146.8 L521.8 149.2 L523.0 149.2 L524.3 147.4 L525.5 146.2 L526.8 149.2 L528.1 150.9 L529.3 147.4 L530.6 148.6 L531.8 146.8 L533.1 149.2 L534.3 146.8 L535.6 146.2 L536.8 148.6 L538.1 149.7 L539.3 146.2 L540.6 145.6 L541.8 149.2 L543.1 150.3 L544.3 148.0 L545.6 147.4 L546.8 150.3 L548.1 150.3 L549.3 147.4 L550.6 146.2 L551.8 148.6 L553.1 148.6 L554.3 146.8 L555.6 146.8 L556.8 149.2 L558.1 150.3 L559.3 146.8 L560.6 146.2 L561.8 147.4 L563.1 150.3 L564.3 147.4 L565.6 146.8 L566.8 149.7 L568.1 149.7 L569.3 147.4 L570.6 146.2 L571.8 149.2 L573.1 149.7 L574.3 148.0 L575.6 146.8 L576.9 149.7 L578.1 150.9 L579.4 147.4 L580.6 145.1 L581.9 147.4 L583.1 149.2 L584.4 145.6 L585.6 145.6 L586.9 147.4 L588.1 150.3 L589.4 146.8 L590.6 145.6 L591.9 147.4 L593.1 147.4 L594.4 145.6 L595.6 144.5 L596.9 148.0 L598.1 149.2 L599.4 145.6 L600.6 143.3 L601.9 146.8 L603.1 148.6 L604.4 143.9 L605.6 144.5 L606.9 146.8 L608.1 148.0 L609.4 145.1 L610.6 143.3 L611.9 145.6 L613.1 146.2 L614.4 143.9 L615.6 143.3 L616.9 146.8 L618.1 148.0 L619.4 144.5 L620.6 142.1 L621.9 145.1 L623.1 145.6 L624.4 143.9 L625.7 142.7 L626.9 146.2 L628.2 148.6 L629.4 144.5 L630.7 142.7 L631.9 143.9 L633.2 145.1 L634.4 143.3 L635.7 142.1 L636.9 146.2 L638.2 146.8 L639.4 142.7 L640.7 140.4 L641.9 142.1 L643.2 143.9 L644.4 141.0 L645.7 139.8 L646.9 143.9 L648.2 145.6 L649.4 142.7 L650.7 139.8 L651.9 142.7 L653.2 144.5 L654.4 141.6 L655.7 141.0 L656.9 143.3 L658.2 143.9 L659.4 141.6 L660.7 139.2 L661.9 143.3 L663.2 142.7 L664.4 140.4 L665.7 139.8 L666.9 143.9 L668.2 143.9 L669.4 141.6 L670.7 138.6 L671.9 143.3 L673.2 143.3 L674.5 141.6 L675.7 140.4 L677.0 143.3 L678.2 143.3 L679.5 142.1 L680.7 139.8 L682.0 142.7 L683.2 145.1 L684.5 141.6 L685.7 139.8 L687.0 144.5 L688.2 145.6 L689.5 142.1 L690.7 140.4 L692.0 142.7 L693.2 144.5 L694.5 142.1 L695.7 141.6 L697.0 144.5 L698.2 144.5 L699.5 141.6 L700.7 142.1 L702.0 141.0 L703.2 143.9 L704.5 142.7 L705.7 141.6 L707.0 144.5 L708.2 144.5 L709.5 143.9 L710.7 143.3 L712.0 141.6 L713.2 143.9 L714.5 146.2 L715.7 141.0 L717.0 145.6 L718.2 145.1 L719.5 143.3 L720.8 141.6 L722.0 143.9 L723.3 144.5 L724.5 142.7 L725.8 142.1 L727.0 144.5 L728.3 145.6 L729.5 142.7 L730.8 140.4 L732.0 142.7 L733.3 143.9 L734.5 146.8 L735.8 145.6 L737.0 144.5 L738.3 148.0 L739.5 143.9 L740.8 142.1 L742.0 144.5 L743.3 146.2 L744.5 145.1 L745.8 143.3 L747.0 145.1 L748.3 146.2 L749.5 142.7 L750.8 142.7 L752.0 145.6 L753.3 146.8 L754.5 144.5 L755.8 144.5 L757.0 146.8 L758.3 147.4 L759.5 145.1 L760.8 143.9 L762.0 148.6 L763.3 147.4 L764.5 146.2 L765.8 145.1 L767.0 146.8 L768.3 146.2 L769.6 147.4 L770.8 145.6 L772.1 143.9 L773.3 147.4 L774.6 146.2 L775.8 145.6 L777.1 145.1 L778.3 147.4 L779.6 143.9 L780.8 143.9 L782.1 142.7 L783.3 145.1 L784.6 146.8 L785.8 143.3 L787.1 145.1 L788.3 146.8 L789.6 145.1 L790.8 142.1 L792.1 145.6 L793.3 145.6 L794.6 144.5 L795.8 144.5 L797.1 145.1 L798.3 146.8 L799.6 142.7 L800.8 142.1 L802.1 144.5 L803.3 143.9 L804.6 145.1 L805.8 143.9 L807.1 145.6 L808.3 147.4 L809.6 144.5 L810.8 143.3 L812.1 145.1 L813.3 146.8 L814.6 143.9 L815.8 143.3 L817.1 145.6 L818.4 147.4 L819.6 143.3 L820.9 143.3 L822.1 145.1 L823.4 146.8 L824.6 143.9 L825.9 142.7 L827.1 146.2 L828.4 147.4 L829.6 145.1 L830.9 142.1 L832.1 143.9 L833.4 144.5 L834.6 142.1 L835.9 142.7 L837.1 145.1 L838.4 146.2 L839.6 143.9 L840.9 141.6 L842.1 143.9 L843.4 146.8 L844.6 143.9 L845.9 142.7 L847.1 145.1 L848.4 146.8 L849.6 142.7 L850.9 141.0 L852.1 142.7 L853.4 145.6 L854.6 143.3 L855.9 140.4 L857.1 145.1 L858.4 146.2 L859.6 142.7 L860.9 140.4 L862.1 144.5 L863.4 145.6 L864.7 142.1 L865.9 141.6 L867.2 145.1 L868.4 146.2 L869.7 143.9 L870.9 144.5 L872.2 141.6 L873.4 145.1 L874.7 141.6 L875.9 141.6 L877.2 145.1 L878.4 146.2 L879.7 142.7 L880.9 142.7 L882.2 144.5 L883.4 145.6 L884.7 142.1 L885.9 142.7 L887.2 145.1 L888.4 147.4 L889.7 144.5 L890.9 142.7 L892.2 141.6 L893.4 143.9 L894.7 145.6 L895.9 143.9 L897.2 143.3 L898.4 146.8 L899.7 145.6 L900.9 145.1 L902.2 142.1 L903.4 145.1 L904.7 143.9 L905.9 142.7 L907.2 145.6 L908.4 147.4 L909.7 144.5 L910.9 142.7 L912.2 145.1 L913.5 145.6 L914.7 143.3 L916.0 142.1 L917.2 143.9 L918.5 144.5 L919.7 148.0 L921.0 144.5 L922.2 143.3 L923.5 143.3 L924.7 144.5 L926.0 141.0 L927.2 143.9 L928.5 144.5 L929.7 142.1 L931.0 142.1 L932.2 143.9 L933.5 147.4 L934.7 142.7 L936.0 141.6 L937.2 143.3 L938.5 145.6 L939.7 142.1 L941.0 141.6 L942.2 145.6 L943.5 145.1 L944.7 143.9 L946.0 143.3 L947.2 141.0 L948.5 144.5 L949.7 141.6 L951.0 141.0 L952.2 143.3 L953.5 144.5 L954.7 141.6 L956.0 141.6 L957.2 143.3 L958.5 144.5 L959.7 142.1 L961.0 139.8 L962.3 142.7 L963.5 144.5 L964.8 136.3 L966.0 136.3 L967.3 133.4 L968.5 132.8 L969.8 134.5 L971.0 132.2 L972.3 135.7 L973.5 138.6 L974.8 142.1 L976.0 138.1 L977.3 139.8 L978.5 140.4 L979.8 144.5 L981.0 145.1 L982.3 142.7 L983.5 145.1 L984.8 146.2 L986.0 143.9 L987.3 141.0 L988.5 143.9 L989.8 141.0 L991.0 140.4 L992.3 142.1 L993.5 138.6 L994.8 72.0 L996.0 20.0 L997.3 58.6 L998.5 93.6 L999.8 182.5 L1001.0 179.5 L1002.3 170.2 L1003.5 177.2 L1004.8 166.7 L1006.0 160.8 L1007.3 166.7 L1008.6 169.0 L1009.8 157.9 L1011.1 153.8 L1012.3 148.6 L1013.6 148.0 L1014.8 149.2 L1016.1 148.6 L1017.3 146.2 L1018.6 148.6 L1019.8 146.2 L1021.1 143.9 L1022.3 148.0 L1023.6 149.2 L1024.8 145.6 L1026.1 143.3 L1027.3 141.0 L1028.6 142.1 L1029.8 138.6 L1031.1 134.5 L1032.3 136.9 L1033.6 138.1 L1034.8 131.0 L1036.1 128.1 L1037.3 123.4 L1038.6 123.4 L1039.8 117.6 L1041.1 116.4 L1042.3 112.9 L1043.6 113.5 L1044.8 112.9 L1046.1 110.0 L1047.3 115.3 L1048.6 117.6 L1049.8 121.7 L1051.1 122.9 L1052.3 133.4 L1053.6 134.5 L1054.8 138.1 L1056.1 135.1 L1057.4 139.8 L1058.6 142.1 L1059.9 139.2 L1061.1 136.9 L1062.4 140.4 L1063.6 140.4 L1064.9 141.6 L1066.1 140.4 L1067.4 138.1 L1068.6 139.8 L1069.9 138.1 L1071.1 138.1 L1072.4 135.7 L1073.6 140.4 L1074.9 138.6 L1076.1 137.5 L1077.4 135.1 L1078.6 139.2 L1079.9 136.9 L1081.1 137.5 L1082.4 135.1 L1083.6 138.6 L1084.9 140.4 L1086.1 136.9 L1087.4 139.8 L1088.6 141.6 L1089.9 139.2 L1091.1 136.9 L1092.4 139.8 L1093.6 140.4 L1094.9 142.7 L1096.1 137.5 L1097.4 141.0 L1098.6 142.7 L1099.9 139.8 L1101.1 138.6 L1102.4 140.4 L1103.6 141.0 L1104.9 142.7 L1106.2 140.4 L1107.4 142.7 L1108.7 142.1 L1109.9 139.8 L1111.2 138.1 L1112.4 140.4 L1113.7 142.7 L1114.9 141.6 L1116.2 139.8 L1117.4 142.1 L1118.7 143.3 L1119.9 139.8 L1121.2 139.2 L1122.4 141.0 L1123.7 142.7 L1124.9 140.4 L1126.2 142.1 L1127.4 140.4 L1128.7 142.1 L1129.9 139.2 L1131.2 140.4 L1132.4 138.6 L1133.7 141.0 L1134.9 138.6 L1136.2 138.1 L1137.4 139.2 L1138.7 139.2 L1139.9 133.4 L1141.2 132.8 L1142.4 128.7 L1143.7 129.9 L1144.9 131.6 L1146.2 130.5 L1147.4 135.1 L1148.7 134.0 L1149.9 137.5 L1151.2 131.0 L1152.5 136.3 L1153.7 139.2 L1155.0 145.6 L1156.2 142.7 L1157.5 141.0 L1158.7 141.0 L1160.0 141.6 L1161.2 140.4 L1162.5 138.6 L1163.7 141.0 L1165.0 142.7 L1166.2 141.6 L1167.5 138.6 L1168.7 139.2 L1170.0 123.4 L1171.2 115.8 L1172.5 29.4 L1173.7 20.0 L1175.0 156.2 L1176.2 186.6 L1177.5 171.4 L1178.7 170.2 L1180.0 166.1 L1181.2 161.4 L1182.5 153.2 L1183.7 161.4 L1185.0 156.8 L1186.2 153.2 L1187.5 142.7 L1188.7 140.4 L1190.0 138.1 L1191.2 136.9 L1192.5 139.2 L1193.7 139.8 L1195.0 137.5 L1196.2 137.5 L1197.5 134.5 L1198.7 137.5 L1200.0 134.5"/>
+    </svg>
+    <div class="ecg-caption">Real signal: 8 s of MIT-BIH record 232, the strip bundled with the demo app.</div>
+  </div>
+</header>
+
+<section class="section" id="why">
+  <div class="wrap">
+    <div class="kicker reveal">Why</div>
+    <h2 class="reveal" style="--d:.05s">A heart monitor shouldn't need the cloud.</h2>
+    <p class="lede reveal" style="--d:.1s">I co-founded <a href="https://bump-labs.com">BUMP</a>, a closed-loop wearable that detects sustained bradycardia. Its detection stack runs server-side — PyTorch models behind five Docker services. That works, but for a medical wearable it's the wrong place for a model to live. PulseKit moves the same class of model fully on-device.</p>
+    <div class="compare">
+      <div class="card reveal">
+        <div class="tag">SERVER-SIDE</div>
+        <h3>In the cloud</h3>
+        <ul>
+          <li><strong>Every beat leaves the device.</strong> A continuous ECG stream is intimate data.</li>
+          <li><strong>Latency includes a network round trip.</strong> Alerts race a 250 ms budget.</li>
+          <li><strong>Detection stops when connectivity does.</strong> Exactly when it matters most.</li>
+        </ul>
+      </div>
+      <div class="card night reveal" style="--d:.1s">
+        <div class="tag">PULSEKIT</div>
+        <h3>On device</h3>
+        <ul>
+          <li><strong>Privacy by construction.</strong> The signal never leaves the hardware.</li>
+          <li><strong>0.04 ms per beat.</strong> The network round trip is gone entirely.</li>
+          <li><strong>No connectivity assumption.</strong> The model is always there.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="pipeline">
+  <div class="wrap">
+    <div class="kicker reveal">Pipeline</div>
+    <h2 class="reveal" style="--d:.05s">From PhysioNet to SwiftUI,<br>every step in the repo.</h2>
+    <div class="pipeline">
+      <div class="step reveal">
+        <svg class="glyph" viewBox="0 0 34 34"><path d="M4 17 h6 l3-8 4 16 3-8 h10"/></svg>
+        <div class="num">01</div><h3>Data</h3>
+        <p>44 MIT-BIH records, split by patient: 22 to train on, 22 never seen until the final test.</p>
+      </div>
+      <div class="step reveal" style="--d:.08s">
+        <svg class="glyph" viewBox="0 0 34 34"><rect x="6" y="6" width="22" height="22" rx="5"/><circle cx="17" cy="17" r="4.5"/></svg>
+        <div class="num">02</div><h3>Train in MLX</h3>
+        <p>A ~14k-parameter 1D CNN over 1 s windows at 360 Hz, recipe picked by a 7-config sweep.</p>
+      </div>
+      <div class="step reveal" style="--d:.16s">
+        <svg class="glyph" viewBox="0 0 34 34"><path d="M6 12 h14 M20 12 l-4-4 M20 12 l-4 4 M28 22 H14 M14 22 l4-4 M14 22 l4 4"/></svg>
+        <div class="num">03</div><h3>Port the weights</h3>
+        <p>An exact PyTorch twin loads the MLX weights — logits agree to 2.4×10⁻⁶.</p>
+      </div>
+      <div class="step reveal" style="--d:.24s">
+        <svg class="glyph" viewBox="0 0 34 34"><path d="M17 4 l11 6.5 v13 L17 30 6 23.5 v-13 Z M17 17 l11-6.5 M17 17 L6 10.5 M17 17 v13"/></svg>
+        <div class="num">04</div><h3>Convert to Core ML</h3>
+        <p>coremltools emits fp16 and 6-bit palettized <code>.mlpackage</code>s — 37 and 22 KiB.</p>
+      </div>
+      <div class="step reveal" style="--d:.32s">
+        <svg class="glyph" viewBox="0 0 34 34"><rect x="8" y="4" width="18" height="26" rx="4"/><line x1="14" y1="26" x2="20" y2="26"/></svg>
+        <div class="num">05</div><h3>Ship in Swift</h3>
+        <p>A Swift package with R-peak detection, beat classification, and bradycardia alerting, plus a SwiftUI demo.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="results">
+  <div class="wrap">
+    <div class="kicker reveal">Results</div>
+    <h2 class="reveal" style="--d:.05s">Measured the hard way.</h2>
+    <p class="lede reveal" style="--d:.1s">Everything below comes from the inter-patient de&nbsp;Chazal protocol: the model is tested only on patients it has never seen. That's materially harder than the splits behind most 99%-accuracy blog posts — and it's the number that predicts real-world behavior.</p>
+    <div class="stats">
+      <div class="stat reveal"><div class="big"><span data-count="91.6" data-decimals="1">0</span><em>%</em></div><div class="lbl">accuracy on 49,712 unseen-patient beats</div></div>
+      <div class="stat reveal" style="--d:.08s"><div class="big"><span data-count="0.73" data-decimals="2">0</span></div><div class="lbl">ventricular-beat F1</div></div>
+      <div class="stat reveal" style="--d:.16s"><div class="big"><span data-count="22" data-decimals="0">0</span></div><div class="lbl">test-set patients, fully held out</div></div>
+      <div class="stat reveal" style="--d:.24s"><div class="big"><span data-count="1" data-decimals="0">1</span><em>×</em></div><div class="lbl">DS2 metric evaluation — model selection never saw the test set</div></div>
+    </div>
+
+    <div class="f1chart reveal">
+      <h3>Per-class F1, AAMI classes</h3>
+      <div class="sub">DS2 test set · 49,712 beats · 5-class macro-F1 0.341</div>
+      <div class="f1row"><div class="cls">N — normal</div><div class="track"><div class="fill" style="width:95.5%;transition-delay:.05s"></div></div><div class="val">0.955</div></div>
+      <div class="f1row"><div class="cls">V — ventricular</div><div class="track"><div class="fill" style="width:73.1%;transition-delay:.15s"></div></div><div class="val">0.731</div></div>
+      <div class="f1row"><div class="cls">S — supraventricular</div><div class="track"><div class="fill" style="width:2.1%;transition-delay:.25s"></div></div><div class="val">0.021</div></div>
+      <div class="f1row"><div class="cls">F — fusion</div><div class="track"><div class="fill" style="width:0%"></div></div><div class="val">0.000</div></div>
+      <div class="f1row"><div class="cls">Q — paced/unknown</div><div class="track"><div class="fill" style="width:0%"></div></div><div class="val">0.000</div></div>
+      <div class="f1note">S is near zero <em>by the nature of the input</em>: supraventricular beats look like normal beats that arrive early, so the signal is in RR-interval timing — which a single-beat window cannot see. The README says this out loud instead of switching to a friendlier split; RR features are the obvious next step. F has 388 test beats; Q has 7.</div>
+    </div>
+
+    <figure class="figure reveal">
+      <div class="frame">
+        <img src="assets/strip_ventricular.png" alt="Thirty seconds of ECG from MIT-BIH record 233 with the model's per-beat predictions; every true ventricular beat is flagged V." loading="lazy">
+      </div>
+      <figcaption>Record 233, an unseen patient: every true ventricular beat in the excerpt is caught. Over-calls are shown, not cropped out.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section dark" id="performance">
+  <div class="wrap">
+    <div class="kicker reveal">Performance</div>
+    <h2 class="reveal" style="--d:.05s">0.04 ms per beat.<br>Your heart runs at 1 per second.</h2>
+    <div class="perf-grid">
+      <div class="stat reveal"><div class="big"><span data-count="0.04" data-decimals="2">0</span><em>ms</em></div><div class="lbl">median Core ML inference, per beat</div></div>
+      <div class="stat reveal" style="--d:.08s"><div class="big">~<span data-count="25" data-decimals="0">0</span><em>k</em></div><div class="lbl">beats per second of headroom</div></div>
+      <div class="stat reveal" style="--d:.16s"><div class="big"><span data-count="22" data-decimals="0">0</span><em>KiB</em></div><div class="lbl">6-bit palettized model on disk</div></div>
+      <div class="stat reveal" style="--d:.24s"><div class="big"><span data-count="100" data-decimals="0">0</span><em>%</em></div><div class="lbl">argmax agreement, PyTorch ↔ Core ML</div></div>
+    </div>
+    <p class="perf-note reveal">One honest footnote: CPU-only and all-compute-units benchmarks are indistinguishable. At ~14k parameters the model is <strong>dispatch-bound</strong> — there is nothing for the Neural Engine to win. For a wearable, that's the right problem to have.</p>
+  </div>
+</section>
+
+<section class="section alt" id="demo">
+  <div class="wrap">
+    <div class="kicker reveal">The demo</div>
+    <h2 class="reveal" style="--d:.05s">A cardiac monitor in a SwiftUI window.</h2>
+    <div class="demo-cols">
+      <ul class="demo-feats">
+        <li class="reveal"><h3>Streaming R-peak detection</h3><p>A pure-Swift Pan-Tompkins-style detector finds each beat in the live waveform — no model required.</p></li>
+        <li class="reveal" style="--d:.08s"><h3>Per-beat classification</h3><p>Each detected beat is windowed, z-normalized, and classified by the Core ML model in real time.</p></li>
+        <li class="reveal" style="--d:.16s"><h3>Bradycardia alerting</h3><p>An RR-interval monitor mirrors BUMP's alert rule — heart rate under 50 bpm sustained for 10 seconds — and raises a banner when the replayed strip goes bradycardic.</p></li>
+        <li class="reveal" style="--d:.24s"><h3>Real data</h3><p>The bundled strip is 30 s of MIT-BIH record 232: sinus bradycardia with frequent atrial premature beats.</p></li>
+      </ul>
+      <figure class="figure reveal" style="--d:.1s;margin-top:0">
+        <div class="frame">
+          <img src="assets/strip_brady_demo.png" alt="The demo strip: ECG waveform above an instantaneous heart-rate trace that dips below 50 bpm, with the bradycardia region shaded." loading="lazy">
+        </div>
+        <figcaption>The demo strip's heart rate dips under 50 bpm — the shaded region is where the alert fires.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="verify">
+  <div class="wrap">
+    <div class="kicker reveal">Verification</div>
+    <h2 class="reveal" style="--d:.05s">Every number reproduces.</h2>
+    <div class="verify-grid">
+      <div class="card reveal">
+        <span class="check"><svg viewBox="0 0 13 13"><path d="M2 7 l3 3 6-8"/></svg></span>
+        <h3>Three-way parity</h3>
+        <p>MLX, PyTorch, and Core ML agree on 500 test windows: max logit delta 2.4×10⁻⁶ across the weight port, 100% argmax agreement after fp16 conversion.</p>
+      </div>
+      <div class="card reveal" style="--d:.08s">
+        <span class="check"><svg viewBox="0 0 13 13"><path d="M2 7 l3 3 6-8"/></svg></span>
+        <h3>Leak-free selection</h3>
+        <p>The training recipe was chosen by a 7-config sweep scored only on a held-out slice of the training patients. DS2 metrics were computed once, at the very end.</p>
+      </div>
+      <div class="card reveal" style="--d:.16s">
+        <span class="check"><svg viewBox="0 0 13 13"><path d="M2 7 l3 3 6-8"/></svg></span>
+        <h3>Tested end to end</h3>
+        <p>22 Swift tests cover the detector, preprocessing, alerting, and the Core ML path; CI builds and tests the package on every push.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt cta">
+  <div class="wrap">
+    <h2 class="reveal">See for yourself.</h2>
+    <p class="lede reveal" style="--d:.05s;margin-left:auto;margin-right:auto">The training code, conversion pipeline, Swift package, benchmarks, and every metric on this page live in one repository.</p>
+    <div class="buttons reveal" style="--d:.1s">
+      <a class="btn primary" href="https://github.com/aarushkandukoori/pulsekit">View on GitHub</a>
+      <a class="btn secondary" href="https://github.com/aarushkandukoori/pulsekit/blob/main/README.md">Read the README</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><strong>PulseKit</strong> is a personal project by <a href="https://aarushkandukoori.com">Aarush Kandukoori</a>, released under the <a href="https://github.com/aarushkandukoori/pulsekit/blob/main/LICENSE">MIT License</a>.</p>
+    <p>Training data: the <a href="https://physionet.org/content/mitdb/">MIT-BIH Arrhythmia Database</a> via PhysioNet, distributed under the ODC-BY 1.0 license.</p>
+    <p>PulseKit is not a medical device. Nothing on this page or in the repository is cleared for clinical use; the demo replays recorded data and does not acquire live ECG.</p>
+    <p>Apple, Core ML, Swift, and SwiftUI are trademarks of Apple Inc. This is an independent student project, not affiliated with or endorsed by Apple.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Reveal-on-scroll
+  var revealables = document.querySelectorAll('.reveal, .f1chart');
+  if (!('IntersectionObserver' in window) || reduced) {
+    revealables.forEach(function(el){ el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, {threshold: 0.18, rootMargin: '0px 0px -40px 0px'});
+    revealables.forEach(function(el){ io.observe(el); });
+  }
+
+  // Count-up stats
+  function ease(t){ return 1 - Math.pow(1 - t, 3); }
+  function countUp(el){
+    var target = parseFloat(el.dataset.count);
+    var decimals = parseInt(el.dataset.decimals || '0', 10);
+    if (reduced) { el.textContent = target.toFixed(decimals); return; }
+    var t0 = null;
+    function frame(ts){
+      if (t0 === null) t0 = ts;
+      var p = Math.min((ts - t0) / 1300, 1);
+      el.textContent = (target * ease(p)).toFixed(decimals);
+      if (p < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  var counters = document.querySelectorAll('[data-count]');
+  if (!('IntersectionObserver' in window) || reduced) {
+    counters.forEach(countUp);
+  } else {
+    var cio = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (entry.isIntersecting) {
+          countUp(entry.target);
+          cio.unobserve(entry.target);
+        }
+      });
+    }, {threshold: 0.6});
+    counters.forEach(function(el){ cio.observe(el); });
+  }
+})();
+</script>
+</body>
+</html>
