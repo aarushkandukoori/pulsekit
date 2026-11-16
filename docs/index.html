@@ -274,7 +274,7 @@
       <div class="step reveal">
         <svg class="glyph" viewBox="0 0 34 34"><path d="M4 17 h6 l3-8 4 16 3-8 h10"/></svg>
         <div class="num">01</div><h3>Data</h3>
-        <p>44 MIT-BIH records, split by patient: 22 to train on, 22 never seen until the final test.</p>
+        <p>44 MIT-BIH records, split by record: 22 to train on, 22 held out until the final test (records 201 and 202 share one patient).</p>
       </div>
       <div class="step reveal" style="--d:.08s">
         <svg class="glyph" viewBox="0 0 34 34"><rect x="6" y="6" width="22" height="22" rx="5"/><circle cx="17" cy="17" r="4.5"/></svg>
@@ -304,7 +304,7 @@
   <div class="wrap">
     <div class="kicker reveal">Results</div>
     <h2 class="reveal" style="--d:.05s">Measured the hard way.</h2>
-    <p class="lede reveal" style="--d:.1s">Everything below comes from the inter-patient de&nbsp;Chazal protocol: the model is tested only on patients it has never seen. That's materially harder than the splits behind most 99%-accuracy blog posts — and it's the number that predicts real-world behavior.</p>
+    <p class="lede reveal" style="--d:.1s">Everything below comes from the inter-patient de&nbsp;Chazal protocol: the model is tested only on records it never trained on (one test record, 202, comes from the same patient as training record 201). That's materially harder than the splits behind most 99%-accuracy blog posts — and it's the number that predicts real-world behavior.</p>
     <div class="stats">
       <div class="stat reveal"><div class="big"><span data-count="91.6" data-decimals="1">91.6</span><em>%</em></div><div class="lbl">accuracy on 49,712 unseen-patient beats</div></div>
       <div class="stat reveal" style="--d:.08s"><div class="big"><span data-count="0.73" data-decimals="2">0.73</span></div><div class="lbl">ventricular-beat F1</div></div>

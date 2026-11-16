@@ -43,7 +43,7 @@ bundled MIT-BIH strip.
 ## Results
 
 Evaluated on DS2 of the de Chazal inter-patient split (22 test records, 49,712
-beats, patients never seen in training).
+beats; split by record, see the note on the split below).
 
 | Metric | Value |
 |---|---|
@@ -67,7 +67,8 @@ Early stopping is scored on mean N/S/V F1 because the 5-class macro is dominated
 by noise from F and Q, which have 28 and 6 beats in the training split.
 
 **A note on honesty.** These numbers use the de Chazal inter-patient DS1/DS2
-protocol: train and test patients are disjoint. That is materially harder than the
+protocol: train and test records are disjoint. One caveat: records 201 (train) and
+202 (test) come from the same patient, a known quirk of this standard split. That is materially harder than the
 intra-patient splits common in blog posts and many papers, where beats from the
 same recording land in both train and test and results routinely exceed 99%
 accuracy. Inter-patient numbers are lower — and they are the ones that predict how
