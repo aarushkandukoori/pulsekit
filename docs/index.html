@@ -242,14 +242,14 @@
   <div class="wrap">
     <div class="kicker reveal">Why</div>
     <h2 class="reveal" style="--d:.05s">A heart monitor shouldn't need the cloud.</h2>
-    <p class="lede reveal" style="--d:.1s">I co-founded <a href="https://bump-labs.com">BUMP</a>, a closed-loop wearable that detects sustained bradycardia. Its detection stack runs server-side — PyTorch models behind five Docker services. That works, but for a medical wearable it's the wrong place for a model to live. PulseKit moves the same class of model fully on-device.</p>
+    <p class="lede reveal" style="--d:.1s">I co-founded <a href="https://bump-labs.com">BUMP</a>, a closed-loop wearable built to catch sustained bradycardia. Its detection software, a streaming signal-processing beat detector, runs server-side. That works, but for a medical wearable the server is the wrong place for detection to live. PulseKit puts a learned beat classifier fully on-device.</p>
     <div class="compare">
       <div class="card reveal">
         <div class="tag">SERVER-SIDE</div>
         <h3>In the cloud</h3>
         <ul>
           <li><strong>Every beat leaves the device.</strong> A continuous ECG stream is intimate data.</li>
-          <li><strong>Latency includes a network round trip.</strong> Alerts race a 250 ms budget.</li>
+          <li><strong>Latency includes a network round trip.</strong></li>
           <li><strong>Detection stops when connectivity does.</strong> Exactly when it matters most.</li>
         </ul>
       </div>
@@ -354,7 +354,7 @@
       <ul class="demo-feats">
         <li class="reveal"><h3>Streaming R-peak detection</h3><p>A pure-Swift Pan-Tompkins-style detector finds each beat in the live waveform — no model required.</p></li>
         <li class="reveal" style="--d:.08s"><h3>Per-beat classification</h3><p>Each detected beat is windowed, z-normalized, and classified by the Core ML model in real time.</p></li>
-        <li class="reveal" style="--d:.16s"><h3>Bradycardia alerting</h3><p>An RR-interval monitor mirrors BUMP's alert rule — heart rate under 50 bpm sustained for 10 seconds — and raises a banner when the replayed strip goes bradycardic.</p></li>
+        <li class="reveal" style="--d:.16s"><h3>Bradycardia alerting</h3><p>An RR-interval monitor raises a banner when heart rate stays under 50 bpm for 10 seconds, so it fires when the replayed strip goes bradycardic.</p></li>
         <li class="reveal" style="--d:.24s"><h3>Real data</h3><p>The bundled strip is 30 s of MIT-BIH record 232: sinus bradycardia with frequent atrial premature beats.</p></li>
       </ul>
       <figure class="figure reveal" style="--d:.1s;margin-top:0">

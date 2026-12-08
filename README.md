@@ -8,16 +8,16 @@ deployed with Core ML, integrated as a Swift package with a SwiftUI demo.
 ## Why
 
 I co-founded BUMP, a closed-loop wearable for bradycardia
-detection. Its detection stack runs server-side: PyTorch models exported to ONNX,
-inference in the cloud, alerts pushed back to the device. That architecture works,
-but for a medical wearable it is the wrong place for the model to live — every beat
+detection. Its detection software (a streaming signal-processing beat detector, no
+learned model) runs server-side, with alerts pushed back to the device. That works,
+but for a medical wearable the server is the wrong place for detection to live — every beat
 of a patient's ECG leaves the device, alert latency includes a network round trip,
 and detection stops when connectivity does.
 
-PulseKit moves that class of model fully on-device. The pipeline is deliberately
+PulseKit asks what a learned beat classifier looks like fully on-device. The pipeline is deliberately
 end-to-end: train a compact 1D CNN in MLX on MIT-BIH, port the weights to an exact
 PyTorch twin, convert with coremltools (fp16 and 6-bit palettized variants), and wrap
-inference in a Swift package with streaming R-peak detection and BUMP-style
+inference in a Swift package with streaming R-peak detection and
 bradycardia alerting. Privacy by construction, millisecond latency, no connectivity
 assumption.
 
@@ -36,7 +36,7 @@ The model is a three-block 1D CNN (Conv–BatchNorm–ReLU–MaxPool ×3, global
 pool, two linear layers) over a 1.0 s single-lead window at 360 Hz centered on the
 R-peak, z-normalized per window. Output: logits over the five AAMI beat classes
 `N, S, V, F, Q`. The Swift side adds a pure-Swift streaming Pan-Tompkins-style
-R-peak detector, an `RRMonitor` that mirrors BUMP's bradycardia alert semantics
+R-peak detector, an `RRMonitor` bradycardia alert
 (HR < 50 bpm sustained ≥ 10 s), and a Canvas-based waveform demo replaying a
 bundled MIT-BIH strip.
 
